@@ -1,5 +1,5 @@
 import { AlbumSortFieldEnum, SortDirectionEnum } from '@/types/api-schema';
-import { queryOptions, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, queryOptions, useQuery } from '@tanstack/react-query';
 import api from '@/lib/api';
 import type { paths } from '@/types/api-schema';
 
@@ -76,6 +76,20 @@ export const albumQuery = (id: number, enabled: boolean) =>
     },
   });
 
-export const useAlbums = (params: ListAlbumsQuery) => useQuery(albumsQuery(params));
-export const useRecentlyAddedAlbums = () => useQuery(recentlyAddedAlbumsQuery());
-export const useAlbum = (id: number, enabled = true) => useQuery(albumQuery(id, enabled));
+export const useAlbums = (params: ListAlbumsQuery) =>
+  useQuery({
+    ...albumsQuery(params),
+    placeholderData: keepPreviousData,
+  });
+
+export const useRecentlyAddedAlbums = () =>
+  useQuery({
+    ...recentlyAddedAlbumsQuery(),
+    placeholderData: keepPreviousData,
+  });
+
+export const useAlbum = (id: number, enabled = true) =>
+  useQuery({
+    ...albumQuery(id, enabled),
+    placeholderData: keepPreviousData,
+  });

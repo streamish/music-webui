@@ -1,4 +1,7 @@
 import { AlbumBrowser } from '@/features/library/album-browser';
+import { AlbumSortFieldEnum, SortDirectionEnum } from '@/types/api-schema';
+import { Button } from '@/components/ui/button';
+import { ButtonGroup } from '@/components/ui/button-group';
 import { PageHeader } from '@/layouts/user-layout';
 import { PaginationControls } from '@/components/pagination-controls';
 import { formatSlug } from '@/utils/format';
@@ -14,11 +17,15 @@ export default function AlbumsPage() {
   const { albumId } = useParams<{ albumId: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
   const pageNumber = Math.max(1, Number.parseInt(searchParams.get('page') ?? '1', 10) || 1);
+  const sortDirection = searchParams.get('sortDirection') === 'desc' ? SortDirectionEnum.desc : SortDirectionEnum.asc;
+  const sortField = (searchParams.get('sortField') as AlbumSortFieldEnum | null) ?? ('album' as AlbumSortFieldEnum);
   const { preferences } = usePreferences();
   const { pageSize } = preferences;
   const query = {
     limit: pageSize,
     offset: (pageNumber - 1) * pageSize,
+    sortDirection,
+    sortField,
   };
   const albumsQuery = useAlbums(query);
   const albums = albumsQuery.data?.albums ?? [];
@@ -51,6 +58,8 @@ export default function AlbumsPage() {
       setSearchParams((current) => {
         const next = new URLSearchParams(current);
         next.set('page', String(nextPage));
+        next.set('sortDirection', query.sortDirection);
+        next.set('sortField', query.sortField);
         return next;
       });
     },
@@ -67,6 +76,34 @@ export default function AlbumsPage() {
       navigate(nextPath, { replace: true });
     }
   }, [expandedAlbum, expandedAlbumId, getAlbumUrl, navigate]);
+
+  const sortOptions: Record<string, string> = {
+    album: 'Album',
+    album_artist: 'Album Artist',
+    date_added: 'Added date',
+    date_released: 'Release date',
+    rating: 'Rating',
+    year: 'Year',
+  };
+
+  const sortItems = Object.keys(sortOptions).map((key) => {
+    return {
+      label: sortOptions[key],
+      value: key,
+    };
+  });
+
+  const updateSort = (patch: Partial<Pick<typeof query, 'sortField' | 'sortDirection'>>) => {
+    const nextSortField = patch.sortField ?? query.sortField;
+    const nextSortDirection = patch.sortDirection ?? query.sortDirection;
+    setSearchParams((current) => {
+      const updated = new URLSearchParams(current);
+      updated.set('sortField', nextSortField);
+      updated.set('sortDirection', nextSortDirection);
+      updated.delete('page');
+      return updated;
+    });
+  };
 
   return (
     <div className="relative">
@@ -94,11 +131,52 @@ export default function AlbumsPage() {
             </p>
           )}
           {albumsQuery.data.albums.length > 0 && (
-            <AlbumBrowser
-              albums={albumsQuery.data.albums}
-              expandedAlbumId={expandedAlbumId}
-              onToggleAlbum={toggleAlbum}
-            />
+            <>
+              <div className="m-4 flex flex-row justify-center">
+                <ButtonGroup className="mr-4">
+                  {sortItems.map((item) => (
+                    <Button
+                      key={item.value}
+                      variant="outline"
+                      size="xs"
+                      className={
+                        query.sortField === item.value ? 'bg-foreground/10! text-foreground/75' : 'text-foreground/50'
+                      }
+                      onClick={() => updateSort({ sortField: item.value as AlbumSortFieldEnum })}
+                    >
+                      {item.label}
+                    </Button>
+                  ))}
+                </ButtonGroup>
+                <ButtonGroup>
+                  <Button
+                    variant="outline"
+                    size="xs"
+                    className={
+                      query.sortDirection === 'asc' ? 'bg-foreground/10! text-foreground/75' : 'text-foreground/50'
+                    }
+                    onClick={() => updateSort({ sortDirection: SortDirectionEnum.asc })}
+                  >
+                    Ascending
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="xs"
+                    className={
+                      query.sortDirection === 'desc' ? 'bg-foreground/10! text-foreground/75' : 'text-foreground/50'
+                    }
+                    onClick={() => updateSort({ sortDirection: SortDirectionEnum.desc })}
+                  >
+                    Descending
+                  </Button>
+                </ButtonGroup>
+              </div>
+              <AlbumBrowser
+                albums={albumsQuery.data.albums}
+                expandedAlbumId={expandedAlbumId}
+                onToggleAlbum={toggleAlbum}
+              />
+            </>
           )}
         </>
       )}
