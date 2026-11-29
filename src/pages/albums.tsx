@@ -6,7 +6,7 @@ import { PageHeader } from '@/layouts/user-layout';
 import { PaginationControls } from '@/components/pagination-controls';
 import { formatSlug } from '@/utils/format';
 import { useAlbums } from '@/features/library/api/albums';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect } from 'react';
 import { useIsMobile } from '@/hooks/use-is-mobile';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { usePreferences } from '@/hooks/use-preferences';
@@ -17,14 +17,16 @@ export default function AlbumsPage() {
   const { albumId } = useParams<{ albumId: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
   const pageNumber = Math.max(1, Number.parseInt(searchParams.get('page') ?? '1', 10) || 1);
+  const sortDirection = searchParams.get('sortDirection') === 'desc' ? SortDirectionEnum.desc : SortDirectionEnum.asc;
+  const sortField = (searchParams.get('sortField') as AlbumSortFieldEnum | null) ?? ('album' as AlbumSortFieldEnum);
   const { preferences } = usePreferences();
   const { pageSize } = preferences;
-  const [query, setQuery] = useState({
+  const query = {
     limit: pageSize,
     offset: (pageNumber - 1) * pageSize,
-    sortDirection: ((searchParams.get('sortDirection') as 'asc' | 'desc') ?? 'asc') as SortDirectionEnum,
-    sortField: (searchParams.get('sortField') as AlbumSortFieldEnum) ?? ('album' as AlbumSortFieldEnum),
-  });
+    sortDirection,
+    sortField,
+  };
   const albumsQuery = useAlbums(query);
   const albums = albumsQuery.data?.albums ?? [];
   const expandedAlbumId = albumId ? Number(albumId) : null;
@@ -57,6 +59,7 @@ export default function AlbumsPage() {
         const next = new URLSearchParams(current);
         next.set('page', String(nextPage));
         next.set('sortDirection', query.sortDirection);
+        next.set('sortField', query.sortField);
         return next;
       });
     },
@@ -91,16 +94,14 @@ export default function AlbumsPage() {
   });
 
   const updateSort = (patch: Partial<Pick<typeof query, 'sortField' | 'sortDirection'>>) => {
-    setQuery((current) => {
-      const next = { ...current, ...patch, offset: 0 };
-      setSearchParams((params) => {
-        const updated = new URLSearchParams(params);
-        updated.set('sortField', next.sortField);
-        updated.set('sortDirection', next.sortDirection);
-        updated.delete('page');
-        return updated;
-      });
-      return next;
+    const nextSortField = patch.sortField ?? query.sortField;
+    const nextSortDirection = patch.sortDirection ?? query.sortDirection;
+    setSearchParams((current) => {
+      const updated = new URLSearchParams(current);
+      updated.set('sortField', nextSortField);
+      updated.set('sortDirection', nextSortDirection);
+      updated.delete('page');
+      return updated;
     });
   };
 

@@ -117,22 +117,26 @@ test.describe('albums', () => {
       const secondPageRequest = waitForAlbumRequest(page, 2, 2);
       await page.getByRole('navigation', { name: 'Pagination' }).getByRole('link', { name: '2' }).click();
       expect((await secondPageRequest).ok()).toBe(true);
-      await expect(page).toHaveURL(/\/albums\?page=2$/);
+      const urlParameters = new URLSearchParams(page.url().split('?')[1]);
+      await expect(urlParameters.get('page')).toBe('2');
 
       const thirdPageRequest = waitForAlbumRequest(page, 2, 4);
       await page.getByRole('navigation', { name: 'Pagination' }).getByRole('link', { name: '3' }).click();
       expect((await thirdPageRequest).ok()).toBe(true);
-      await expect(page).toHaveURL(/\/albums\?page=3$/);
+      const urlParameters2 = new URLSearchParams(page.url().split('?')[1]);
+      await expect(urlParameters2.get('page')).toBe('3');
 
       const backRequest = waitForAlbumRequest(page, 2, 2);
       await page.goBack();
       expect((await backRequest).ok()).toBe(true);
-      await expect(page).toHaveURL(/\/albums\?page=2$/);
+      const urlParameters3 = new URLSearchParams(page.url().split('?')[1]);
+      await expect(urlParameters3.get('page')).toBe('2');
 
       const forwardRequest = waitForAlbumRequest(page, 2, 4);
       await page.goForward();
       expect((await forwardRequest).ok()).toBe(true);
-      await expect(page).toHaveURL(/\/albums\?page=3$/);
+      const urlParameters4 = new URLSearchParams(page.url().split('?')[1]);
+      await expect(urlParameters4.get('page')).toBe('3');
     });
 
     test('uses the current page-size preference when loading a URL page', async ({ page }) => {
