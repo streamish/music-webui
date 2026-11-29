@@ -257,14 +257,15 @@ export const AssociationsPage = memo(() => {
             {viewingGroup !== 'track-genres' && (
               <>
                 {/* Group buttons */}
-                <AssociationTabButtons
-                  className="p-1 bg-foreground/10 inline-block rounded-lg mb-4"
-                  associationType={associationType}
-                  expandedAssociation={expandedAssociation}
-                  isAlbumArtists={isAlbumArtists}
-                  viewingGroup={viewingGroup}
-                  setViewingGroup={setViewingGroup}
-                />
+                <div className="flex flex-row justify-center mb-4">
+                  <AssociationTabButtons
+                    associationType={associationType}
+                    expandedAssociation={expandedAssociation}
+                    isAlbumArtists={isAlbumArtists}
+                    viewingGroup={viewingGroup}
+                    setViewingGroup={setViewingGroup}
+                  />
+                </div>
                 {viewingGroup === 'album-artists' && (
                   <>
                     {isMobile && (
