@@ -40,7 +40,7 @@ export const recentlyAddedAlbumsQuery = () =>
         params: {
           query: {
             sortField: AlbumSortFieldEnum.date_added,
-            sortOrder: SortDirectionEnum.desc,
+            sortDirection: SortDirectionEnum.desc,
             limit: 100,
           },
         },
